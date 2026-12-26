@@ -1,191 +1,128 @@
+**English** · [Русский](README.ru.md)
+
 # SonicWave
 
-Mobile music player for self-hosted Navidrome / Subsonic-compatible servers.
-Runs on iOS, Android, and web. Streams music from a personal library over the network.
+Play music from your own [Navidrome](https://www.navidrome.org/) or
+Subsonic-compatible server on iOS, Android and the web. Open an album,
+queue tracks and keep the mini-player visible while you browse. The same
+React Native codebase serves all three platforms.
 
-## What this is
+SonicWave is a client. You need a running music server, a library and a
+user account. The Express service in this repository forwards browser requests.
+Your existing server still stores and serves the music.
 
-A full-featured client for the [Subsonic API](https://www.navidrome.org/docs/developers/subsonic-api/).
-Connects to a running [Navidrome](https://www.navidrome.org/) instance (or any Subsonic-compatible server),
-authenticates, and provides playback, library browsing, search, playlists, and more.
+[Player code](features/player/) · [Subsonic API coverage](API_REVIEW.md) · [Web visual test](tests/visual/home.spec.ts)
 
-All 57 Navidrome-supported Subsonic API endpoints are implemented.
-Current UI wiring status is tracked in [API_REVIEW.md](./API_REVIEW.md).
+## Run locally
 
-## Features
+Install [Bun](https://bun.sh/) and a Node.js version compatible with Expo SDK 54.
+Use a trusted network and a test account while developing. The shell commands
+below assume a POSIX environment.
 
-- Full-screen player with seek, shuffle, repeat (off / all / one)
-- Persistent mini-player across all screens
-- Background audio playback on iOS and Android
-- Play queue management (add, remove, reorder, clear)
-- Star / unstar tracks, albums, artists
-- Bookmarks (save and resume playback position)
-- Share links (server-side share, native share sheet)
-- Scrobbling (playback reported to server)
-- Library browsing: albums, artists, playlists, genres
-- Home screen with random, newest, and frequently played albums
-- Full-text search across artists, albums, and songs
-- Internet radio stations
-- Playlist creation and deletion
-- Library scan trigger from settings
-- Localization: English, Japanese, Russian
-
-## Tech stack
-
-| Layer              | Technology                              |
-| ------------------ | --------------------------------------- |
-| Runtime            | Bun                                     |
-| Framework          | Expo 54 + React Native 0.81            |
-| Web                | React Native Web                        |
-| Routing            | Expo Router 6 (file-system based)       |
-| Language           | TypeScript (strict)                     |
-| State / data       | TanStack React Query v5                 |
-| Audio              | expo-audio                              |
-| Animation          | react-native-reanimated v4              |
-| Lint / format      | Biome                                   |
-| Tests              | bun test                                |
-| Backend proxy      | Express 5                               |
-| Theme              | Tokyo Night (dark only)                 |
-| Build              | EAS Build                               |
-
-## Project structure
-
-```
-app/          Route entry points (thin re-exports to feature screens)
-features/     Product features and business logic
-  auth/       Login, session, credential storage
-  home/       Home screen (album rows)
-  library/    Albums, artists, playlists, genres, starred, bookmarks, shares, radio
-  player/     Playback engine, queue, mini-player, full-screen player
-  search/     Search screen
-  settings/   Settings screen
-shared/       Cross-feature modules
-  api/        Subsonic API client (57 endpoints), types, auth
-  components/ Reusable UI (cards, cover art, lists, error boundaries)
-  i18n/       Localization (en, ja, ru)
-  theme/      Colors, spacing, typography tokens
-  query/      TanStack Query client, API request helpers
-server/       Express backend (Subsonic proxy for web, static file serving)
-scripts/      Quality gate scripts (AST check, coverage check, build)
-```
-
-Architecture follows Feature-Sliced Design. Layering rules:
-- `app/` imports from `features/` only
-- `features/` imports from same feature and `shared/`
-- `shared/` never imports from `features/` or `app/`
-
-Full architecture and contribution rules: [AGENTS.md](./AGENTS.md).
-
-## Prerequisites
-
-- [Bun](https://bun.sh/) installed
-- A running Navidrome or Subsonic-compatible server with a music library
-
-## Install
-
-```bash
+```sh
+git clone https://github.com/gulldan/subsonic-player.git
+cd subsonic-player
 bun install
 ```
 
-## Run (development)
+| Target | Start from the project root | Connection |
+| --- | --- | --- |
+| iOS | `bun run start`, then press `i` for the simulator on macOS with Xcode | Device or simulator connects directly to your server |
+| Android | `bun run start`, then press `a` with the Android emulator running | Device or emulator connects directly to your server |
+| Web | Run `bun run server:dev` and `bun run web` in separate terminals | Metro forwards `/api/` to Express on port 5000 |
 
-Start the backend proxy and the Expo dev server in separate terminals:
+For a physical device, open the Expo development URL in a client compatible
+with SDK 54. In the browser, use the URL printed by Expo (usually
+`http://localhost:8081`). [Metro](metro.config.js) expects the Express proxy
+at `localhost:5000`. If you change `PORT`, update the proxy target too.
 
-```bash
-# Terminal 1: backend proxy (port 5000)
-bun run server:dev
+At sign-in, enter the music server's base URL, username and password. Use an
+address reachable from the device, or from the proxy for web. On a physical
+phone, `localhost` points to the phone. After signing in, search for a track,
+start playback and open the queue.
 
-# Terminal 2: Expo dev server
-bun run start
+**Account storage.** The [session code](features/auth/contexts/AuthContext.tsx)
+saves the server URL, username and password in Expo SecureStore on native
+devices and AsyncStorage on web. The web store is accessible to the browser.
+The client uses Subsonic token and salt authentication and can retry over HTTP
+if HTTPS fails. Use a trusted server and network. Keep the development proxy
+private and avoid shared browser profiles.
+
+## Features and limits
+
+- Browse albums, artists, genres and playlists. The home screen shows random,
+  recent and frequently played albums. Search by artist, album or track.
+- Seek, shuffle, repeat one track or the whole queue, reorder or remove tracks,
+  and use the full-screen or mini-player. Mobile playback supports background audio.
+- Star tracks, albums and artists, save bookmarks, create or delete playlists,
+  share links, listen to radio stations and report plays to the server.
+  Library scans and sharing depend on server permissions.
+- Switch between English, Japanese and Russian.
+
+The [API review](API_REVIEW.md) dated 20 February 2026 covers 57
+[Navidrome endpoints](https://www.navidrome.org/docs/developers/subsonic-api/).
+The [client](shared/api/subsonic/subsonic.ts) implemented all 57 at review time.
+The review lists 23 without a corresponding screen or user action, including
+downloads and lyrics.
+
+## Code map
+
+| Area | Where to look |
+| --- | --- |
+| Routes | [app/](app/) contains Expo Router 6 entry points |
+| Screens and behavior | [features/](features/) groups authentication, home, library, player, search and settings |
+| Shared code | [shared/](shared/) contains the API client, TanStack Query 5, UI components, theme and translations |
+| Browser requests | [server/routes.ts](server/routes.ts) forwards requests to Subsonic through Express 5 |
+| Build and checks | [scripts/](scripts/) contains packaging, duplicate code and coverage checks |
+
+The project uses strict TypeScript, Expo 54, React Native 0.81, React Native Web,
+`expo-audio` and Reanimated 4. Routes delegate to features. Shared modules
+stay independent of screens. See [architecture rules](AGENTS.md) for import
+boundaries and exceptions. Aliases `@/*` and `@shared/*` resolve to the repository
+root and `shared/`, respectively.
+
+## Checks
+
+```sh
+bun run check
+bun test --reporter=dot
 ```
 
-On web, API requests are proxied through the Express backend to handle CORS.
-On native (iOS/Android), the app calls the Subsonic server directly.
+- `bun run check` runs Biome, TypeScript and the duplicate-code check.
+  [Git hooks](lefthook.yml) run `biome:fix` and `typecheck` before commit
+  and `verify` before push.
+- `bun run verify` adds checks for unused code (`knip`), dependencies between
+  layers (`depcruise`) and package advisories (`audit`).
+- `bun run verify:full` also runs `check:coverage` (80% lines and functions),
+  `e2e` (Playwright), `a11y` (axe), `size` and `perf` (Lighthouse).
+  [Playwright](playwright.config.ts) targets Chromium and can start Expo web.
 
-## Build (production)
+## Builds
 
-```bash
+The [static build script](scripts/build.js) prepares Expo bundles and manifests
+for iOS and Android. It uses Node.js and npm. Set a deployment hostname with
+`EXPO_PUBLIC_DOMAIN` outside Replit. The script also recognizes
+`REPLIT_INTERNAL_APP_DOMAIN` and `REPLIT_DEV_DOMAIN`.
+
+```sh
 bun run expo:static:build
 bun run server:build
 bun run server:prod
 ```
 
-For native builds, use EAS:
+The Express scripts set `NODE_ENV`. `DATABASE_URL` is for the optional
+`bun run db:push` PostgreSQL schema command. You can skip that step for playback.
 
-```bash
-bunx eas build --platform android
-bunx eas build --platform ios
+Native builds use Expo Application Services (EAS CLI 18+). Configure your own
+Expo account, project, signing credentials and application identifiers in
+[app.json](app.json) before starting a remote build. [eas.json](eas.json)
+defines an internal Android APK profile and a production profile.
+
+```sh
+bunx eas-cli build --platform android --profile apk
+bunx eas-cli build --platform ios --profile production
 ```
-
-Build profiles are defined in `eas.json`.
-
-## Quality gates
-
-Fast check (runs on every commit via lefthook pre-commit hook):
-
-```bash
-bun run biome:fix        # Biome lint + format with auto-fix
-bun run typecheck        # TypeScript type checking
-```
-
-Full verification (runs on push via lefthook pre-push hook):
-
-```bash
-bun run verify           # All fast gates in one command:
-                         #   biome:ci + typecheck + AST duplicate check
-                         #   + knip (dead code) + dependency-cruiser (FSD boundaries)
-                         #   + bun audit (security)
-```
-
-Extended verification (manual):
-
-```bash
-bun run verify:full      # verify + tests with coverage + Playwright e2e
-                         #   + a11y audit + size-limit + Lighthouse CI
-```
-
-Individual gates:
-
-```bash
-bun run check            # Biome lint + TypeScript typecheck + AST duplicate check
-bun run check:coverage   # Tests + coverage enforcement (>= 80% lines and functions)
-bun test --reporter=dot  # Unit tests
-bun run knip             # Dead code detection (unused files, exports, dependencies)
-bun run depcruise        # FSD architecture boundary enforcement
-bun run audit            # Dependency vulnerability audit
-bun run e2e              # Playwright visual regression tests (web)
-bun run a11y             # Playwright + axe accessibility audit (web)
-bun run size             # Bundle size budget check
-bun run perf             # Lighthouse CI performance and accessibility scores
-```
-
-Git hooks are managed by [lefthook](https://github.com/evilmartians/lefthook).
-Configuration: `lefthook.yml`.
-
-## Configuration
-
-| Variable             | Purpose                                         |
-| -------------------- | ----------------------------------------------- |
-| `DATABASE_URL`       | PostgreSQL connection (for `bun run db:push`)    |
-| `EXPO_PUBLIC_DOMAIN` | API URL base for non-browser environments        |
-| `PORT`               | Express server port (default: 5000)              |
-| `NODE_ENV`           | `development` or `production`                    |
-
-TypeScript path aliases:
-- `@/*` -- project root
-- `@shared/*` -- `shared/` directory
-
-## Authentication
-
-The app authenticates with MD5 token + salt per the Subsonic API specification.
-Credentials are stored using `expo-secure-store` on native platforms
-and `AsyncStorage` on web.
-
-## Related documents
-
-- [AGENTS.md](./AGENTS.md) -- architecture rules, contribution standards, definition of done
-- [API_REVIEW.md](./API_REVIEW.md) -- Subsonic API implementation and UI wiring status
 
 ## License
 
-Private project. Not published under an open-source license.
+The source is visible on GitHub. The repository has no open-source license.
