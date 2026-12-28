@@ -85,6 +85,8 @@ React Native Web, `expo-audio` и Reanimated 4. Маршруты подключ�
 
 ## Проверки
 
+Я [настроил сравнение скриншотов в Playwright и проверку собранной веб-версии в Lighthouse](https://github.com/gulldan/subsonic-player/commit/00c856ada4a1a688ef8fb0cfc5a5b4de9caaa289).
+
 ```sh
 bun run check
 bun test --reporter=dot

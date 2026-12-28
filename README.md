@@ -84,6 +84,8 @@ root and `shared/`, respectively.
 
 ## Checks
 
+I [configured Playwright to compare screenshots and Lighthouse to test the exported web app](https://github.com/gulldan/subsonic-player/commit/00c856ada4a1a688ef8fb0cfc5a5b4de9caaa289).
+
 ```sh
 bun run check
 bun test --reporter=dot
