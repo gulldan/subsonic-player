@@ -2,16 +2,17 @@
 
 # SonicWave
 
-Play music from your own [Navidrome](https://www.navidrome.org/) or
-Subsonic-compatible server on iOS, Android and the web. Open an album,
-queue tracks and keep the mini-player visible while you browse. The same
-React Native codebase serves all three platforms.
+Open an album from your [Navidrome](https://www.navidrome.org/) or Subsonic library and start a track. The mini-player stays on screen while you browse. Tap it to open the full player, then check what plays next.
 
-SonicWave is a client. You need a running music server, a library and a
-user account. The Express service in this repository forwards browser requests.
-Your existing server still stores and serves the music.
+<p align="center">
+<img src="docs/preview/browse.png" width="32%" alt="Browse albums with the mini-player open">
+<img src="docs/preview/playback.png" width="32%" alt="Full player with playback controls and favorite button">
+<img src="docs/preview/queue.png" width="32%" alt="Queue with the current track and seven more songs">
+</p>
 
-[Player code](features/player/) · [Subsonic API coverage](API_REVIEW.md) · [Web visual test](tests/visual/home.spec.ts)
+*The web app running with a fictional library and a silent test track. SonicWave also runs on iOS and Android.*
+
+You need a server, a music library and an account. Your music stays on your own server. The Express service in this repository forwards browser requests to it.
 
 ## Run locally
 
